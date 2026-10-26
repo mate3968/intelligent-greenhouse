@@ -25,10 +25,29 @@ Automatic control rules (ON / OFF points):
 | Pump | soil moisture < 35 % | soil moisture > 45 % |
 | Grow light | light < 30 % | light > 40 % |
 
-## Running it in Wokwi
+## Project layout
+
+| File | Purpose |
+|---|---|
+| `src/main.cpp` | ESP32 program |
+| `diagram.json` | Wokwi circuit |
+| `platformio.ini` | Build settings and libraries (PlatformIO) |
+| `wokwi.toml` | Tells the Wokwi VS Code extension which compiled firmware to run |
+
+## Running it in VS Code
+
+Needs the **PlatformIO IDE** and **Wokwi Simulator** extensions.
+
+1. Open this folder (`greenhouse-system`) in VS Code.
+2. Build: click the ✓ (Build) button in the PlatformIO toolbar at the bottom.
+3. Open `diagram.json` and press ▶ in the Wokwi view.
+   Click a sensor while running to change its value.
+
+Rebuild (step 2) after every code change; Wokwi runs the last build.
+
+## Running it on wokwi.com instead
 
 1. Open <https://wokwi.com/projects/new/esp32>.
-2. Replace `sketch.ino` and `diagram.json` with the files in [`wokwi/`](wokwi/).
-3. In **Library Manager**, add `DHT sensor library for ESPx` and `LiquidCrystal I2C`
-   (the same list as [`wokwi/libraries.txt`](wokwi/libraries.txt)).
-4. Press the green ▶ button. Click a sensor while running to change its value.
+2. Paste `src/main.cpp` into `sketch.ino`, and `diagram.json` into `diagram.json`.
+3. In **Library Manager**, add `DHT sensor library for ESPx` and `LiquidCrystal I2C`.
+4. Press ▶.

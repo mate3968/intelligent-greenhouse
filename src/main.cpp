@@ -14,6 +14,7 @@
 // Analog sensors use GPIO 34/35 because they are ADC1 pins.
 // ADC2 pins stop working while Wi-Fi is on, and Wi-Fi comes in Phase 2.
 
+#include <Arduino.h>
 #include <DHTesp.h>
 #include <Wire.h>
 #include <LiquidCrystal_I2C.h>
