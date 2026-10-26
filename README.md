@@ -9,12 +9,12 @@ The cloud platform and web dashboard (later phases) are real.
 
 | Part | Simulated by | ESP32 pin |
 |---|---|---|
-| Temperature + humidity | DHT22 | GPIO 15 |
+| Temperature + humidity | DHT22 | GPIO 32 |
 | Light level | LDR sensor module (AO) | GPIO 34 |
 | Soil moisture | Slide potentiometer | GPIO 35 |
-| Ventilation fan | Blue LED | GPIO 26 |
-| Irrigation pump | Cyan LED | GPIO 27 |
-| Grow light | Purple LED | GPIO 25 |
+| Ventilation fan | Servo (sweeps while on) | GPIO 18 |
+| Irrigation pump | Stepper motor via A4988 driver (spins while on) | GPIO 2 (STEP) |
+| Grow light | 16-LED NeoPixel ring (purple while on) | GPIO 15 |
 | Status display | 16x2 LCD (I2C) | SDA 21, SCL 22 |
 
 Automatic control rules (ON / OFF points):
@@ -49,5 +49,6 @@ Rebuild (step 2) after every code change; Wokwi runs the last build.
 
 1. Open <https://wokwi.com/projects/new/esp32>.
 2. Paste `src/main.cpp` into `sketch.ino`, and `diagram.json` into `diagram.json`.
-3. In **Library Manager**, add `DHT sensor library for ESPx` and `LiquidCrystal I2C`.
+3. In **Library Manager**, add `DHT sensor library`, `Adafruit Unified Sensor`,
+   `LiquidCrystal I2C`, `ESP32Servo` and `Adafruit NeoPixel`.
 4. Press ▶.

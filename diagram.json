@@ -4,73 +4,55 @@
   "editor": "wokwi",
   "parts": [
     { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
-    {
-      "type": "wokwi-dht22",
-      "id": "dht",
-      "top": -38.1,
-      "left": -197.4,
-      "attrs": { "temperature": "26", "humidity": "60" }
-    },
-    {
-      "type": "wokwi-photoresistor-sensor",
-      "id": "ldr",
-      "top": 89.6,
-      "left": -335.2,
-      "attrs": {}
-    },
-    {
-      "type": "wokwi-slide-potentiometer",
-      "id": "soil",
-      "top": 206,
-      "left": -335.2,
-      "attrs": { "travelLength": "30" }
-    },
-    {
-      "type": "wokwi-lcd1602",
-      "id": "lcd",
-      "top": -169.6,
-      "left": 72.8,
-      "attrs": { "pins": "i2c" }
-    },
-    { "type": "wokwi-led", "id": "ledFan", "top": 34.8, "left": 291.8, "attrs": { "color": "blue", "label": "FAN" } },
-    { "type": "wokwi-led", "id": "ledPump", "top": 111.6, "left": 291.8, "attrs": { "color": "cyan", "label": "PUMP" } },
-    { "type": "wokwi-led", "id": "ledLight", "top": 188.4, "left": 291.8, "attrs": { "color": "purple", "label": "GROW LIGHT" } },
-    { "type": "wokwi-resistor", "id": "rFan", "top": 81.6, "left": 220, "rotate": 90, "attrs": { "value": "220" } },
-    { "type": "wokwi-resistor", "id": "rPump", "top": 158.4, "left": 220, "rotate": 90, "attrs": { "value": "220" } },
-    { "type": "wokwi-resistor", "id": "rLight", "top": 235.2, "left": 220, "rotate": 90, "attrs": { "value": "220" } }
+
+    { "type": "wokwi-dht22", "id": "dht", "top": -115, "left": -84.5, "attrs": { "temperature": "26", "humidity": "60" } },
+    { "type": "wokwi-photoresistor-sensor", "id": "ldr", "top": 21.7, "left": -252, "attrs": { "lux": "500" } },
+    { "type": "wokwi-slide-potentiometer", "id": "soil", "top": 235, "left": -81, "attrs": { "travelLength": "30", "value": "60" } },
+
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": -150, "left": 170, "attrs": { "pins": "i2c" } },
+    { "type": "wokwi-servo", "id": "fan", "top": 36.6, "left": 200, "attrs": {} },
+    { "type": "wokwi-led-ring", "id": "ring", "top": 200, "left": 200, "rotate": 180, "attrs": { "pixels": "16" } },
+    { "type": "wokwi-a4988", "id": "drv", "top": 140, "left": 400, "attrs": {} },
+    { "type": "wokwi-stepper-motor", "id": "pump", "top": 110, "left": 520, "attrs": { "size": "17" } }
   ],
   "connections": [
     [ "esp:TX", "$serialMonitor:RX", "", [] ],
     [ "esp:RX", "$serialMonitor:TX", "", [] ],
 
-    [ "dht:VCC", "esp:3V3", "red", [] ],
-    [ "dht:GND", "esp:GND.1", "black", [] ],
-    [ "dht:SDA", "esp:15", "green", [] ],
+    [ "dht:VCC", "esp:3V3", "red", [ "v28.9" ] ],
+    [ "dht:SDA", "esp:32", "green", [ "v86.5" ] ],
+    [ "dht:GND", "esp:GND.1", "black", [ "v153.7" ] ],
 
-    [ "ldr:VCC", "esp:3V3", "red", [] ],
-    [ "ldr:GND", "esp:GND.1", "black", [] ],
+    [ "ldr:VCC", "esp:3V3", "red", [ "h60", "v-8.9" ] ],
+    [ "ldr:GND", "esp:GND.1", "black", [ "h39.3", "v105.9" ] ],
     [ "ldr:AO", "esp:34", "orange", [] ],
 
-    [ "soil:VCC", "esp:3V3", "red", [] ],
-    [ "soil:GND", "esp:GND.1", "black", [] ],
-    [ "soil:SIG", "esp:35", "gold", [] ],
+    [ "soil:VCC", "esp:3V3", "red", [ "h60", "v-249.2" ] ],
+    [ "soil:SIG", "esp:35", "gold", [ "h10", "v-221.2" ] ],
+    [ "soil:GND", "esp:GND.3", "black", [ "h-6", "v-191.6" ] ],
 
-    [ "lcd:VCC", "esp:5V", "red", [] ],
-    [ "lcd:GND", "esp:GND.2", "black", [] ],
-    [ "lcd:SDA", "esp:21", "blue", [] ],
-    [ "lcd:SCL", "esp:22", "violet", [] ],
+    [ "lcd:GND", "esp:GND.3", "black", [ "h-54", "v204.4" ] ],
+    [ "lcd:VCC", "esp:5V", "red", [ "h-24", "v332.5", "h-145.4", "v-22.4" ] ],
+    [ "lcd:SDA", "esp:21", "blue", [ "h-66", "v175.8" ] ],
+    [ "lcd:SCL", "esp:22", "violet", [ "h-60", "v137.5" ] ],
 
-    [ "esp:26", "rFan:1", "blue", [] ],
-    [ "rFan:2", "ledFan:A", "blue", [] ],
-    [ "ledFan:C", "esp:GND.3", "black", [] ],
+    [ "fan:PWM", "esp:18", "orange", [] ],
+    [ "fan:GND", "esp:GND.3", "black", [] ],
+    [ "fan:V+", "esp:5V", "red", [ "h-50", "v127.9", "h-145.4", "v-22.4" ] ],
 
-    [ "esp:27", "rPump:1", "cyan", [] ],
-    [ "rPump:2", "ledPump:A", "cyan", [] ],
-    [ "ledPump:C", "esp:GND.3", "black", [] ],
+    [ "ring:DIN", "esp:15", "green", [ "v-27.2" ] ],
+    [ "ring:VCC", "esp:5V", "red", [ "v-14", "h-125.6", "v38", "h-145.4", "v-22.4" ] ],
+    [ "ring:GND", "esp:GND.3", "black", [ "v-20", "h-165.2", "v-93.6" ] ],
 
-    [ "esp:25", "rLight:1", "purple", [] ],
-    [ "rLight:2", "ledLight:A", "purple", [] ],
-    [ "ledLight:C", "esp:GND.3", "black", [] ]
+    [ "esp:2", "drv:STEP", "purple", [] ],
+    [ "drv:RESET", "drv:SLEEP", "green", [] ],
+    [ "drv:DIR", "drv:GND", "black", [] ],
+    [ "drv:VDD", "ring:VCC", "red", [] ],
+    [ "drv:GND", "ring:GND", "black", [] ],
+    [ "drv:2B", "pump:A-", "green", [] ],
+    [ "drv:2A", "pump:A+", "green", [] ],
+    [ "drv:1A", "pump:B+", "blue", [] ],
+    [ "drv:1B", "pump:B-", "blue", [] ]
   ],
   "dependencies": {}
 }
