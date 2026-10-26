@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "author": "Yossawat Bukbun",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
+    {
+      "type": "wokwi-dht22",
+      "id": "dht",
+      "top": -38.1,
+      "left": -197.4,
+      "attrs": { "temperature": "26", "humidity": "60" }
+    },
+    {
+      "type": "wokwi-photoresistor-sensor",
+      "id": "ldr",
+      "top": 89.6,
+      "left": -335.2,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-slide-potentiometer",
+      "id": "soil",
+      "top": 206,
+      "left": -335.2,
+      "attrs": { "travelLength": "30" }
+    },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd",
+      "top": -169.6,
+      "left": 72.8,
+      "attrs": { "pins": "i2c" }
+    },
+    { "type": "wokwi-led", "id": "ledFan", "top": 34.8, "left": 291.8, "attrs": { "color": "blue", "label": "FAN" } },
+    { "type": "wokwi-led", "id": "ledPump", "top": 111.6, "left": 291.8, "attrs": { "color": "cyan", "label": "PUMP" } },
+    { "type": "wokwi-led", "id": "ledLight", "top": 188.4, "left": 291.8, "attrs": { "color": "purple", "label": "GROW LIGHT" } },
+    { "type": "wokwi-resistor", "id": "rFan", "top": 81.6, "left": 220, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "rPump", "top": 158.4, "left": 220, "rotate": 90, "attrs": { "value": "220" } },
+    { "type": "wokwi-resistor", "id": "rLight", "top": 235.2, "left": 220, "rotate": 90, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+
+    [ "dht:VCC", "esp:3V3", "red", [] ],
+    [ "dht:GND", "esp:GND.1", "black", [] ],
+    [ "dht:SDA", "esp:15", "green", [] ],
+
+    [ "ldr:VCC", "esp:3V3", "red", [] ],
+    [ "ldr:GND", "esp:GND.1", "black", [] ],
+    [ "ldr:AO", "esp:34", "orange", [] ],
+
+    [ "soil:VCC", "esp:3V3", "red", [] ],
+    [ "soil:GND", "esp:GND.1", "black", [] ],
+    [ "soil:SIG", "esp:35", "gold", [] ],
+
+    [ "lcd:VCC", "esp:5V", "red", [] ],
+    [ "lcd:GND", "esp:GND.2", "black", [] ],
+    [ "lcd:SDA", "esp:21", "blue", [] ],
+    [ "lcd:SCL", "esp:22", "violet", [] ],
+
+    [ "esp:26", "rFan:1", "blue", [] ],
+    [ "rFan:2", "ledFan:A", "blue", [] ],
+    [ "ledFan:C", "esp:GND.3", "black", [] ],
+
+    [ "esp:27", "rPump:1", "cyan", [] ],
+    [ "rPump:2", "ledPump:A", "cyan", [] ],
+    [ "ledPump:C", "esp:GND.3", "black", [] ],
+
+    [ "esp:25", "rLight:1", "purple", [] ],
+    [ "rLight:2", "ledLight:A", "purple", [] ],
+    [ "ledLight:C", "esp:GND.3", "black", [] ]
+  ],
+  "dependencies": {}
+}
