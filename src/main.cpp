@@ -43,7 +43,6 @@ const unsigned long READ_INTERVAL_MS = 2000;   // DHT22 needs >= 2 s between rea
 const unsigned long FAN_STEP_MS = 15;          // servo sweep speed
 const int FAN_STEP_DEG = 4;
 const unsigned long PUMP_STEP_US = 2500;       // 400 steps/s = 2 turns/s
-const int PRINT_HEADER_EVERY = 15;             // rows between table headers
 
 DHT dht(PIN_DHT, DHT22);
 LiquidCrystal_I2C lcd(0x27, 16, 2);
@@ -67,7 +66,6 @@ unsigned long lastFanStep = 0;
 unsigned long lastPumpStep = 0;
 int fanAngle = 90;
 int fanDirection = 1;
-int rowsSinceHeader = PRINT_HEADER_EVERY;
 
 Readings readSensors() {
   Readings r;
@@ -135,20 +133,21 @@ void runPump() {
   digitalWrite(PIN_PUMP_STEP, LOW);
 }
 
-void printSerial(const Readings &r) {
-  if (rowsSinceHeader >= PRINT_HEADER_EVERY) {
-    Serial.print("\r\n  Temp   Humid   Soil  Light |  Fan  Pump  Light\r\n");
-    Serial.print("-------------------------------+------------------\r\n");
-    rowsSinceHeader = 0;
-  }
-  rowsSinceHeader++;
+void printSerialHeader() {
+  Serial.print("\r\n  Temp   Humid   Soil  Light |  Fan  Pump  Light\r\n");
+  Serial.print("-------------------------------+------------------\r\n");
+}
 
+// Rows start with \r and have no line ending, so each one overwrites the
+// last and the table stays on one live line. All rows must be the same width.
+void printSerial(const Readings &r) {
+  Serial.print("\r");
   if (r.dhtOk) {
     Serial.printf("%5.1fC   %3.0f%%", r.temperature, r.humidity);
   } else {
-    Serial.print("  --.-C    --%");
+    Serial.print(" --.-C    --%");
   }
-  Serial.printf("   %3d%%   %3d%% |  %-4s %-4s  %-4s\r\n",
+  Serial.printf("   %3d%%   %3d%% |  %-4s %-4s  %-4s",
                 r.soilPct, r.lightPct,
                 fanOn ? "ON" : "off", pumpOn ? "ON" : "off", growLightOn ? "ON" : "off");
 }
@@ -196,6 +195,7 @@ void setup() {
   lcd.print("Starting...");
 
   Serial.print("Smart Greenhouse - Phase 1 (local control)\r\n");
+  printSerialHeader();
 }
 
 void loop() {
