@@ -39,7 +39,9 @@ const int PUMP_OFF_SOIL = 45;       // pump off when soil is wetter than 45 %
 const int LIGHT_ON_LEVEL = 30;      // grow light on when light is below 30 %
 const int LIGHT_OFF_LEVEL = 40;     // grow light off when light is above 40 %
 
-const unsigned long READ_INTERVAL_MS = 2000;   // DHT22 needs >= 2 s between reads
+// The DHT22 only allows one read every 2 s; between reads the library returns
+// its last value, so temperature and humidity refresh every other update.
+const unsigned long READ_INTERVAL_MS = 1000;
 const unsigned long FAN_STEP_MS = 15;          // servo sweep speed
 const int FAN_STEP_DEG = 4;
 const unsigned long PUMP_STEP_US = 2500;       // 400 steps/s = 2 turns/s
