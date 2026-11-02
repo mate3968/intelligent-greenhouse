@@ -175,6 +175,8 @@ void showOnLcd(const Readings &r) {
 
 void setup() {
   Serial.begin(115200);
+  // ANSI codes: clear the terminal of the previous run and the boot messages.
+  Serial.print("\033[2J\033[3J\033[H");
 
   pinMode(PIN_PUMP_STEP, OUTPUT);
   analogReadResolution(12);
