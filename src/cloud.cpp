@@ -1,16 +1,18 @@
 // Firebase Realtime Database sync over plain HTTPS (REST API).
 //
 // Runs as its own FreeRTOS task on core 0 so slow network calls never stall
-// the control loop, servo or stepper on core 1. Every 2 s it:
+// the control loop, servo or stepper on core 1. Each cycle (every 2 s, or
+// as fast as the network allows) it:
 //   1. writes live readings and device states   PUT   /greenhouse/live
 //   2. writes back a pump timeout, if any        PATCH /greenhouse/control
-//   3. reads thresholds from the dashboard       GET   /greenhouse/settings
-//   4. reads Auto/On/Off modes                   GET   /greenhouse/control
+//   3. reads Auto/On/Off modes                   GET   /greenhouse/control
+//   4. every 3rd cycle, reads thresholds         GET   /greenhouse/settings
 // and every 60 s appends a history point          POST  /greenhouse/history
 //
 // Database layout:
 //   greenhouse/live      { temp, humid, soil, lux, dhtOk, fan, pump, growLight,
-//                          fanMode, pumpMode, growLightMode, simulated,
+//                          fanMode, pumpMode, growLightMode, fanForHeat,
+//                          fanForHumidity, pumpManualLeftS, simulated,
 //                          simClock, updatedAt }
 //   greenhouse/settings  { fanOnTemp, fanOffTemp, fanOnHumid, fanOffHumid,
 //                          pumpOnSoil, pumpOffSoil, lightOnLux, lightOffLux }
@@ -34,6 +36,10 @@ namespace {
 
 const unsigned long SYNC_INTERVAL_MS = 2000;
 const unsigned long HISTORY_INTERVAL_MS = 60000;
+// Thresholds change rarely, so they are read only every few cycles; this
+// keeps each cycle short so manual On/Off buttons respond quickly.
+// (Each HTTPS request takes ~1-2 s through the Wokwi network gateway.)
+const unsigned SETTINGS_EVERY_N_CYCLES = 3;
 const uint16_t HTTP_TIMEOUT_MS = 5000;
 
 // TLS without certificate checking: traffic is encrypted, but the server's
@@ -56,7 +62,7 @@ int firebaseRequest(const char *method, const char *path, const String &body,
 }
 
 bool putLive(const Readings &r, const DeviceStates &d, const DeviceModes &m,
-             bool simulated, const char *simClock) {
+             const DeviceReasons &why, bool simulated, const char *simClock) {
   JsonDocument doc;
   doc["simulated"] = simulated;
   if (simulated) doc["simClock"] = simClock;
@@ -73,6 +79,9 @@ bool putLive(const Readings &r, const DeviceStates &d, const DeviceModes &m,
   doc["fanMode"] = modeName(m.fan);
   doc["pumpMode"] = modeName(m.pump);
   doc["growLightMode"] = modeName(m.growLight);
+  doc["fanForHeat"] = why.fanForHeat;
+  doc["fanForHumidity"] = why.fanForHumidity;
+  if (why.pumpManualLeftS >= 0) doc["pumpManualLeftS"] = why.pumpManualLeftS;
   doc["updatedAt"][".sv"] = "timestamp";
 
   String body;
@@ -205,6 +214,7 @@ void cloudTask(void *) {
 
   unsigned long lastHistory = 0;
   bool historySent = false;
+  unsigned cycle = 0;
 
   for (;;) {
     unsigned long cycleStart = millis();
@@ -220,16 +230,17 @@ void cloudTask(void *) {
     Readings readings = shared.readings;
     DeviceStates devices = shared.devices;
     DeviceModes modes = shared.modes;
+    DeviceReasons reasons = shared.reasons;
     bool simulated = shared.simulated;
     char simClock[sizeof(shared.simClock)];
     memcpy(simClock, shared.simClock, sizeof(simClock));
     xSemaphoreGive(sharedMutex);
 
     bool ok = true;
-    if (hasReadings) ok = putLive(readings, devices, modes, simulated, simClock) && ok;
+    if (hasReadings) ok = putLive(readings, devices, modes, reasons, simulated, simClock) && ok;
     ok = writePumpTimeoutIfPending() && ok;
-    ok = syncSettings() && ok;
     ok = syncControl() && ok;
+    if (cycle++ % SETTINGS_EVERY_N_CYCLES == 0) ok = syncSettings() && ok;
 
     if (hasReadings && (!historySent || millis() - lastHistory >= HISTORY_INTERVAL_MS)) {
       if (postHistory(readings, simulated)) {

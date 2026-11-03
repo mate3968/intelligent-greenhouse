@@ -146,6 +146,8 @@ h3 { font-size: 14px; font-weight: 600; }
   background: var(--surface-2); color: var(--muted);
 }
 .badge[data-on="true"] { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.reason { font-size: 14px; min-height: 2.8em; }
+.reason:empty { display: none; }
 
 .segmented {
   display: grid; grid-template-columns: repeat(3, 1fr);

@@ -42,10 +42,18 @@ struct DeviceStates {
   bool growLight;
 };
 
+// Why the devices are in their current state, for the dashboard.
+struct DeviceReasons {
+  bool fanForHeat;         // automatic fan rule: too hot
+  bool fanForHumidity;     // automatic fan rule: too humid
+  long pumpManualLeftS;    // seconds until a manual pump "On" returns to Auto, -1 if none
+};
+
 struct SharedState {
   Readings readings;
   bool hasReadings;
   DeviceStates devices;
+  DeviceReasons reasons;
   Settings settings;
   DeviceModes modes;            // as last received from the dashboard
   bool pumpTimeoutPending;      // control loop reset pump to Auto; cloud must write it back

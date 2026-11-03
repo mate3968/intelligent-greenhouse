@@ -32,8 +32,8 @@
     [ "soil:SIG", "esp:35", "gold", [ "h10", "v-221.2" ] ],
     [ "soil:GND", "esp:GND.3", "black", [ "h-6", "v-191.6" ] ],
 
-    [ "mode:2", "esp:14", "white", [ "v5.4" ] ],
-    [ "mode:1", "esp:GND.1", "black", [ "v24.6" ] ],
+    [ "mode:2", "esp:13", "white", [ "v34.2" ] ],
+    [ "mode:3", "esp:3V3", "red", [ "v15", "h114.5", "v-115.2" ] ],
 
     [ "lcd:GND", "esp:GND.3", "black", [ "h-54", "v204.4" ] ],
     [ "lcd:VCC", "esp:5V", "red", [ "h-24", "v332.5", "h-145.4", "v-22.4" ] ],

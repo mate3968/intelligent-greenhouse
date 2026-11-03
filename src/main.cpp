@@ -5,7 +5,7 @@
 //   DHT22         temperature + air humidity   GPIO 32
 //   LDR module    light level (analog)         GPIO 34
 //   Slide pot     soil moisture stand-in       GPIO 35
-//   Slide switch  left = sensors, right = simulated day/night model   GPIO 14
+//   Slide switch  left = sensors, right = simulated day/night model   GPIO 13
 // Actuators:
 //   Fan           servo, sweeps while on        GPIO 18
 //   Pump          stepper via A4988, spins      GPIO 2 (STEP)
@@ -36,7 +36,9 @@ const int PIN_SOIL = 35;
 const int PIN_FAN = 18;
 const int PIN_PUMP_STEP = 2;
 const int PIN_GROW_LIGHT = 15;
-const int PIN_MODE_SWITCH = 14;  // LOW (switch left, to GND) = sensors, HIGH = simulated
+// Switch right connects the pin to 3V3 = simulated. Left, or a missing or
+// broken switch, leaves it pulled down = real sensors (the safe default).
+const int PIN_MODE_SWITCH = 13;
 const int GROW_LIGHT_PIXELS = 16;
 
 // LDR module constants, matching the Wokwi part's defaults (rl10, gamma)
@@ -275,10 +277,16 @@ void controlCycle(unsigned long now) {
   devices.pump = applyMode(activeModes.pump, autoStates.pump);
   devices.growLight = applyMode(activeModes.growLight, autoStates.growLight);
 
+  DeviceReasons reasons = {
+    fanForHeat, fanForHumidity,
+    activeModes.pump == Mode::On ? (long)((PUMP_MANUAL_MAX_MS - (now - pumpManualSince)) / 1000) : -1,
+  };
+
   xSemaphoreTake(sharedMutex, portMAX_DELAY);
   shared.readings = r;
   shared.hasReadings = true;
   shared.devices = devices;
+  shared.reasons = reasons;
   shared.simulated = simulated;
   if (simulated) memcpy(shared.simClock, simClock, sizeof(simClock));
   if (pumpTimedOut) {
@@ -304,7 +312,7 @@ void setup() {
   loadSettingsFromFlash(shared.settings);
 
   pinMode(PIN_PUMP_STEP, OUTPUT);
-  pinMode(PIN_MODE_SWITCH, INPUT_PULLUP);
+  pinMode(PIN_MODE_SWITCH, INPUT_PULLDOWN);
   analogReadResolution(12);
 
   dht.begin();

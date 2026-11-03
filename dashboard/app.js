@@ -66,7 +66,47 @@ function renderLive() {
     const on = live?.[device];
     badge.dataset.on = String(on === true);
     badge.textContent = on == null ? "--" : on ? "Running" : "Stopped";
+    card.querySelector('[data-role="reason"]').textContent = deviceReason(device);
   }
+}
+
+function formatDuration(seconds) {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return m > 0 ? `${m} min ${s} s` : `${s} s`;
+}
+
+// Explains in words why a device is on or off, from what the ESP32 reports
+// (its applied mode, the automatic rule that fired) and the thresholds.
+function deviceReason(device) {
+  if (!live) return "";
+  const mode = live[`${device}Mode`] ?? "auto";
+  if (mode === "on") {
+    return device === "pump" && typeof live.pumpManualLeftS === "number"
+      ? `Manual On · returns to Auto in ${formatDuration(live.pumpManualLeftS)}`
+      : "Manual On";
+  }
+  if (mode === "off") return "Manual Off";
+
+  const s = settings;
+  const on = live[device] === true;
+  if (device === "fan") {
+    if (live.dhtOk === false) return "Auto · temperature/humidity sensor not responding, keeping the last state";
+    const causes = [];
+    if (live.fanForHeat) causes.push(`too hot (${formatNumber(live.temp, 1)} °C), runs until below ${s?.fanOffTemp ?? "--"} °C`);
+    if (live.fanForHumidity) causes.push(`too humid (${formatNumber(live.humid, 0)} %), runs until below ${s?.fanOffHumid ?? "--"} %`);
+    if (on && causes.length) return `Auto · ${causes.join("; ")}`;
+    return `Auto · temperature and humidity OK, starts above ${s?.fanOnTemp ?? "--"} °C or ${s?.fanOnHumid ?? "--"} %`;
+  }
+  if (device === "pump") {
+    return on
+      ? `Auto · soil dry (${formatNumber(live.soil, 0)} %), watering until above ${s?.pumpOffSoil ?? "--"} %`
+      : `Auto · soil moist enough (${formatNumber(live.soil, 0)} %), waters below ${s?.pumpOnSoil ?? "--"} %`;
+  }
+  const lux = typeof live.lux === "number" ? Math.round(live.lux).toLocaleString() : "--";
+  return on
+    ? `Auto · too dark (${lux} lux), on until above ${s?.lightOffLux ?? "--"} lux`
+    : `Auto · enough light (${lux} lux), turns on below ${s?.lightOnLux ?? "--"} lux`;
 }
 
 function timeAgo(ms) {
@@ -150,6 +190,7 @@ let formDirty = false;
 onValue(ref(db, "greenhouse/settings"), (snap) => {
   settings = snap.val();
   renderCaptions();
+  renderLive();
   if (settings && !formDirty) {
     for (const field of SETTING_FIELDS) form.elements[field].value = settings[field];
   }
@@ -204,7 +245,7 @@ form.addEventListener("submit", async (event) => {
   try {
     await set(ref(db, "greenhouse/settings"), values);
     formDirty = false;
-    showSettingsMessage("Saved. The greenhouse applies new thresholds within 2 seconds.", "ok");
+    showSettingsMessage("Saved. The greenhouse applies new thresholds within about 15 seconds.", "ok");
   } catch (err) {
     showSettingsMessage(`Could not save: ${err.message}`, "error");
   }

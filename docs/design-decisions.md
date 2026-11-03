@@ -27,7 +27,7 @@ The same firmware can run on a real ESP32 later.
 |---|---|---|
 | Protocol | HTTPS requests to the Realtime Database REST API | Short, explainable code instead of a large library |
 | Live upload | Every 2 s (matches the DHT22's refresh limit) | Live feel without wasting quota |
-| Getting dashboard changes | Polling every 2 s, in the same cycle as the upload | Simpler and more stable than a streaming connection; up to 2 s delay is fine for a fan or pump |
+| Getting dashboard changes | Polling in the same cycle as the upload; Auto/On/Off every cycle, thresholds every 3rd cycle | Simpler and more stable than a streaming connection. Measured in Wokwi (3 Nov): each HTTPS request takes ~1–2 s through the simulator's network gateway, so a cycle took 4–6 s and a manual On took ~7 s to apply. Reading thresholds less often shortens the cycle; a real ESP32 on local Wi-Fi is expected to be faster |
 | History | One point every 60 s, kept indefinitely (≈150 KB/day) | Enough for 24 h charts; years before the 1 GB free limit |
 | Timestamps | Firebase server time | The ESP32 has no real-time clock |
 | Secrets | `include/secrets.h`, ignored by Git; `secrets.example.h` committed | No private values in the repository |
@@ -77,7 +77,7 @@ the sensor parts.
 
 | Decision | Choice |
 |---|---|
-| Switch | Slide switch in the diagram (GPIO 14): left = sensors, right = simulated |
+| Switch | Slide switch in the diagram (GPIO 13, internal pull-down, right side to 3V3): left = sensors, right = simulated. A missing or disconnected switch reads as sensors, the safe default |
 | Day length | 1 simulated day = 12 real minutes; starts at 06:00 when first switched on |
 | Model | Virtual sun (06:00–18:00) drives light (peak 30,000 lux, random clouds) and temperature (outside 17–31 °C plus solar heating) |
 | Humidity ↔ soil | Soil evaporation = 0.3 + 1.6 × VPD + 2.0 × sunlight fraction (%/h), where VPD = saturation vapour pressure (Tetens formula) × (1 − RH). Hot dry air dries soil several times faster than a cool humid night (≈0.8 → ≈5 %/h). Humidity falls as temperature rises and rises with evaporated water |
@@ -95,7 +95,9 @@ from dusk to just after sunrise.
 ## Dashboard
 
 One responsive page in English: status bar (online/offline, last update,
-user), live cards, device controls (Auto / On / Off with current state),
+user), live cards, device controls (Auto / On / Off with current state and
+a plain-language reason, e.g. "Auto · too humid (87 %), runs until below
+80 %" or "Manual On · returns to Auto in 4 min 12 s"),
 24-hour charts (temperature + humidity, soil, light), Admin-only settings,
 alert banner. Shows "Offline" when no update has arrived for 10 s.
 
