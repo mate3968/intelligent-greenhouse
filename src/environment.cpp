@@ -1,0 +1,98 @@
+// Simulated environment ("digital twin").
+//
+// A virtual sun rises at 06:00 and sets at 18:00. From it:
+//   Light        follows the sun's height, with random passing clouds.
+//                It measures sunlight only, as a real greenhouse light sensor
+//                is placed so the grow light does not switch itself off.
+//   Temperature  outside air (coolest ~03:00, warmest ~15:00) plus solar
+//                heating inside the greenhouse. The fan vents most of the
+//                solar heat away.
+//   Humidity     moves opposite to temperature; the pump adds a little.
+//   Soil         dries over time, faster when sunny and hot; the pump wets it.
+// Values change gradually (exponential approach), never in jumps.
+
+#include "environment.h"
+
+#include <Arduino.h>
+#include <math.h>
+
+namespace {
+
+const float DAY_SECONDS = 24 * 3600.0;
+const float REAL_SECONDS_PER_DAY = 12 * 60.0;
+const float SIM_SPEED = DAY_SECONDS / REAL_SECONDS_PER_DAY;  // simulated s per real s
+const float MAX_STEP_REAL_S = 5;  // cap a long pause so the model does not leap
+
+const float START_HOUR = 6;
+const float PEAK_LUX = 30000;     // clear midday inside the greenhouse
+const float TWILIGHT_LUX = 30;
+const float NIGHT_LUX = 0.5;
+
+bool started = false;
+unsigned long lastMs = 0;
+float simSeconds = START_HOUR * 3600;  // simulated time since day 1, 00:00
+float temperature, humidity, soil;
+float cloud = 1, cloudTarget = 1;      // 1 = clear sky, lower = cloudier
+float nextCloudChange;
+
+float randomBetween(float lo, float hi) {
+  return lo + (hi - lo) * (esp_random() / 4294967295.0f);
+}
+
+// Moves `value` toward `target`; `tauMinutes` is how quickly (simulated time).
+float approach(float value, float target, float tauMinutes, float dtSeconds) {
+  return target + (value - target) * expf(-dtSeconds / (tauMinutes * 60));
+}
+
+}  // namespace
+
+Readings envStep(const DeviceStates &devices, unsigned long nowMs) {
+  if (!started) {
+    started = true;
+    lastMs = nowMs;
+    temperature = 19;
+    humidity = 82;
+    soil = 55;
+    nextCloudChange = simSeconds + randomBetween(1800, 5400);
+  }
+
+  float dt = min((nowMs - lastMs) / 1000.0f, MAX_STEP_REAL_S) * SIM_SPEED;
+  lastMs = nowMs;
+  simSeconds += dt;
+
+  float dayFraction = fmodf(simSeconds, DAY_SECONDS) / DAY_SECONDS;
+  float sun = sinf(2 * PI * (dayFraction - 0.25f));  // 0 at 06:00, 1 at noon
+
+  // Clouds: every 20-80 simulated minutes the sky changes; 60 % chance clear.
+  if (simSeconds >= nextCloudChange) {
+    cloudTarget = randomBetween(0, 1) < 0.6 ? 1.0 : randomBetween(0.25, 0.6);
+    nextCloudChange = simSeconds + randomBetween(1200, 4800);
+  }
+  cloud = approach(cloud, cloudTarget, 8, dt);
+
+  float daylight = sun > 0 ? PEAK_LUX * powf(sun, 1.3) * cloud : 0;
+  float twilight = TWILIGHT_LUX * constrain((sun + 0.1f) / 0.1f, 0.0f, 1.0f);
+  float lux = (NIGHT_LUX + twilight + daylight) * randomBetween(0.98, 1.02);
+
+  float outside = 24 + 7 * sinf(2 * PI * (dayFraction - 0.375f));
+  float solarHeat = 8 * daylight / PEAK_LUX;
+  float tempTarget = outside + (devices.fan ? 0.25f : 1.0f) * solarHeat;
+  temperature = approach(temperature, tempTarget, devices.fan ? 10 : 25, dt) +
+                randomBetween(-0.05, 0.05);
+
+  float humidTarget = 85 - 1.6f * (temperature - 17) + (devices.pump ? 5 : 0);
+  humidity = constrain(approach(humidity, humidTarget, 15, dt) + randomBetween(-0.3, 0.3),
+                       20.0f, 100.0f);
+
+  float hours = dt / 3600;
+  float dryingPerHour = 0.8f + 2.5f * daylight / PEAK_LUX + 0.15f * max(0.0f, temperature - 20);
+  float wateringPerHour = devices.pump ? 30 : 0;
+  soil = constrain(soil + (wateringPerHour - dryingPerHour) * hours, 0.0f, 100.0f);
+
+  return Readings{temperature, humidity, (int)roundf(soil), lux, true};
+}
+
+void envClock(char *buf, size_t size) {
+  int minutes = (int)(fmodf(simSeconds, DAY_SECONDS) / 60);
+  snprintf(buf, size, "%02d:%02d", minutes / 60, minutes % 60);
+}

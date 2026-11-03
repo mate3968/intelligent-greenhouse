@@ -10,11 +10,12 @@
 //
 // Database layout:
 //   greenhouse/live      { temp, humid, soil, lux, dhtOk, fan, pump, growLight,
-//                          fanMode, pumpMode, growLightMode, updatedAt }
+//                          fanMode, pumpMode, growLightMode, simulated,
+//                          simClock, updatedAt }
 //   greenhouse/settings  { fanOnTemp, fanOffTemp, pumpOnSoil, pumpOffSoil,
 //                          lightOnLux, lightOffLux }
 //   greenhouse/control   { fan, pump, growLight }   each "auto" | "on" | "off"
-//   greenhouse/history/<push id>  { temp, humid, soil, lux, ts }
+//   greenhouse/history/<push id>  { temp, humid, soil, lux, sim, ts }
 //
 // Timestamps use Firebase's server time ({".sv": "timestamp"}) because the
 // ESP32 has no real-time clock.
@@ -54,8 +55,11 @@ int firebaseRequest(const char *method, const char *path, const String &body,
   return code;
 }
 
-bool putLive(const Readings &r, const DeviceStates &d, const DeviceModes &m) {
+bool putLive(const Readings &r, const DeviceStates &d, const DeviceModes &m,
+             bool simulated, const char *simClock) {
   JsonDocument doc;
+  doc["simulated"] = simulated;
+  if (simulated) doc["simClock"] = simClock;
   if (r.dhtOk) {
     doc["temp"] = serialized(String(r.temperature, 1));
     doc["humid"] = serialized(String(r.humidity, 0));
@@ -76,8 +80,9 @@ bool putLive(const Readings &r, const DeviceStates &d, const DeviceModes &m) {
   return firebaseRequest("PUT", "/greenhouse/live", body) == 200;
 }
 
-bool postHistory(const Readings &r) {
+bool postHistory(const Readings &r, bool simulated) {
   JsonDocument doc;
+  if (simulated) doc["sim"] = true;  // lets charts and the report tell model data apart
   if (r.dhtOk) {
     doc["temp"] = serialized(String(r.temperature, 1));
     doc["humid"] = serialized(String(r.humidity, 0));
@@ -211,16 +216,19 @@ void cloudTask(void *) {
     Readings readings = shared.readings;
     DeviceStates devices = shared.devices;
     DeviceModes modes = shared.modes;
+    bool simulated = shared.simulated;
+    char simClock[sizeof(shared.simClock)];
+    memcpy(simClock, shared.simClock, sizeof(simClock));
     xSemaphoreGive(sharedMutex);
 
     bool ok = true;
-    if (hasReadings) ok = putLive(readings, devices, modes) && ok;
+    if (hasReadings) ok = putLive(readings, devices, modes, simulated, simClock) && ok;
     ok = writePumpTimeoutIfPending() && ok;
     ok = syncSettings() && ok;
     ok = syncControl() && ok;
 
     if (hasReadings && (!historySent || millis() - lastHistory >= HISTORY_INTERVAL_MS)) {
-      if (postHistory(readings)) {
+      if (postHistory(readings, simulated)) {
         lastHistory = millis();
         historySent = true;
       } else {

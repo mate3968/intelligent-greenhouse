@@ -8,6 +8,7 @@
     { "type": "wokwi-dht22", "id": "dht", "top": -115, "left": -84.5, "attrs": { "temperature": "26", "humidity": "60" } },
     { "type": "wokwi-photoresistor-sensor", "id": "ldr", "top": 21.7, "left": -252, "attrs": { "lux": "500" } },
     { "type": "wokwi-slide-potentiometer", "id": "soil", "top": 235, "left": -81, "attrs": { "travelLength": "30", "value": "60" } },
+    { "type": "wokwi-slide-switch", "id": "mode", "top": 95, "left": -160, "attrs": { "value": "0" } },
 
     { "type": "wokwi-lcd1602", "id": "lcd", "top": -150, "left": 170, "attrs": { "pins": "i2c" } },
     { "type": "wokwi-servo", "id": "fan", "top": 36.6, "left": 200, "attrs": {} },
@@ -30,6 +31,9 @@
     [ "soil:VCC", "esp:3V3", "red", [ "h60", "v-249.2" ] ],
     [ "soil:SIG", "esp:35", "gold", [ "h10", "v-221.2" ] ],
     [ "soil:GND", "esp:GND.3", "black", [ "h-6", "v-191.6" ] ],
+
+    [ "mode:2", "esp:14", "white", [ "v5.4" ] ],
+    [ "mode:1", "esp:GND.1", "black", [ "v24.6" ] ],
 
     [ "lcd:GND", "esp:GND.3", "black", [ "h-54", "v204.4" ] ],
     [ "lcd:VCC", "esp:5V", "red", [ "h-24", "v332.5", "h-145.4", "v-22.4" ] ],

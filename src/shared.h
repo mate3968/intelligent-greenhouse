@@ -47,6 +47,8 @@ struct SharedState {
   Settings settings;
   DeviceModes modes;            // as last received from the dashboard
   bool pumpTimeoutPending;      // control loop reset pump to Auto; cloud must write it back
+  bool simulated;               // readings come from the day/night model
+  char simClock[6];             // simulated time "HH:MM" (when simulated)
   CloudStatus cloudStatus;
   unsigned long lastSyncMs;     // millis() of the last fully successful cloud cycle
 };

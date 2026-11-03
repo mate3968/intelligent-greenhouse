@@ -5,6 +5,7 @@
 //   DHT22         temperature + air humidity   GPIO 32
 //   LDR module    light level (analog)         GPIO 34
 //   Slide pot     soil moisture stand-in       GPIO 35
+//   Slide switch  left = sensors, right = simulated day/night model   GPIO 14
 // Actuators:
 //   Fan           servo, sweeps while on        GPIO 18
 //   Pump          stepper via A4988, spins      GPIO 2 (STEP)
@@ -26,6 +27,7 @@
 #include <math.h>
 
 #include "cloud.h"
+#include "environment.h"
 #include "shared.h"
 
 const int PIN_DHT = 32;
@@ -34,6 +36,7 @@ const int PIN_SOIL = 35;
 const int PIN_FAN = 18;
 const int PIN_PUMP_STEP = 2;
 const int PIN_GROW_LIGHT = 15;
+const int PIN_MODE_SWITCH = 14;  // LOW (switch left, to GND) = sensors, HIGH = simulated
 const int GROW_LIGHT_PIXELS = 16;
 
 // LDR module constants, matching the Wokwi part's defaults (rl10, gamma)
@@ -188,32 +191,46 @@ const char *deviceLabel(bool on, Mode mode) {
 }
 
 void printSerialHeader() {
-  Serial.print("\r\n  Temp  Humid   Soil     Light | Fan  Pump Light | Cloud\r\n");
-  Serial.print("-------------------------------+-----------------+------\r\n");
+  Serial.print("\r\n  Temp  Humid   Soil     Light | Fan  Pump Light | Cloud | Sim\r\n");
+  Serial.print("-------------------------------+-----------------+-------+------\r\n");
 }
 
 // Rows start with \r and have no line ending, so each one overwrites the
 // last and the table stays on one live line. All rows must be the same width.
-void printSerial(const Readings &r, const char *cloud) {
+// The Sim column shows the simulated time of day, or "off" for real sensors.
+void printSerial(const Readings &r, const char *cloud, const char *simClock) {
   Serial.print("\r");
   if (r.dhtOk) {
     Serial.printf("%5.1fC   %3.0f%%", r.temperature, r.humidity);
   } else {
     Serial.print(" --.-C    --%");
   }
-  Serial.printf("   %3d%%  %6.0flx | %-4s %-4s %-5s | %-5s",
+  Serial.printf("   %3d%%  %6.0flx | %-4s %-4s %-5s | %-5s | %-5s",
                 r.soilPct, r.lux,
                 deviceLabel(devices.fan, activeModes.fan),
                 deviceLabel(devices.pump, activeModes.pump),
                 deviceLabel(devices.growLight, activeModes.growLight),
-                cloud);
+                cloud, simClock ? simClock : "off");
 }
 
 // Last character of line 1: * online, ! offline/connecting, - cloud not set up.
-void showOnLcd(const Readings &r, CloudStatus status, bool online) {
+// In simulated mode line 1 starts with "SIM" and the simulated time.
+void showOnLcd(const Readings &r, CloudStatus status, bool online, const char *simClock) {
   char text[17];
   char line[17];
   char cloudMark = status == CloudStatus::Disabled ? '-' : (online ? '*' : '!');
+
+  if (simClock) {
+    snprintf(text, sizeof(text), "SIM %s T%4.1f", simClock, r.temperature);
+    snprintf(line, sizeof(line), "%-15.15s%c", text, cloudMark);
+    lcd.setCursor(0, 0);
+    lcd.print(line);
+    snprintf(text, sizeof(text), "H%3.0f S%3d L%5.0f", r.humidity, r.soilPct, min(r.lux, 99999.0f));
+    snprintf(line, sizeof(line), "%-16.16s", text);
+    lcd.setCursor(0, 1);
+    lcd.print(line);
+    return;
+  }
 
   if (r.dhtOk) {
     snprintf(text, sizeof(text), "T:%4.1fC H:%3.0f%%", r.temperature, r.humidity);
@@ -231,7 +248,11 @@ void showOnLcd(const Readings &r, CloudStatus status, bool online) {
 }
 
 void controlCycle(unsigned long now) {
-  Readings r = readSensors();
+  // The model reacts to the devices' states from the previous cycle.
+  bool simulated = digitalRead(PIN_MODE_SWITCH) == HIGH;
+  Readings r = simulated ? envStep(devices, now) : readSensors();
+  char simClock[6];
+  if (simulated) envClock(simClock, sizeof(simClock));
 
   xSemaphoreTake(sharedMutex, portMAX_DELAY);
   Settings settings = shared.settings;
@@ -251,6 +272,8 @@ void controlCycle(unsigned long now) {
   shared.readings = r;
   shared.hasReadings = true;
   shared.devices = devices;
+  shared.simulated = simulated;
+  if (simulated) memcpy(shared.simClock, simClock, sizeof(simClock));
   if (pumpTimedOut) {
     shared.modes.pump = Mode::Auto;
     shared.pumpTimeoutPending = true;
@@ -258,8 +281,8 @@ void controlCycle(unsigned long now) {
   xSemaphoreGive(sharedMutex);
 
   showGrowLight();
-  printSerial(r, cloudLabel(status, online));
-  showOnLcd(r, status, online);
+  printSerial(r, cloudLabel(status, online), simulated ? simClock : nullptr);
+  showOnLcd(r, status, online, simulated ? simClock : nullptr);
 }
 
 void setup() {
@@ -274,6 +297,7 @@ void setup() {
   loadSettingsFromFlash(shared.settings);
 
   pinMode(PIN_PUMP_STEP, OUTPUT);
+  pinMode(PIN_MODE_SWITCH, INPUT_PULLUP);
   analogReadResolution(12);
 
   dht.begin();

@@ -57,6 +57,9 @@ function renderLive() {
   $("soil").textContent = formatNumber(live?.soil, 0);
   $("lux").textContent = typeof live?.lux === "number" ? Math.round(live.lux).toLocaleString() : "--";
 
+  $("sim-badge").hidden = live?.simulated !== true;
+  $("sim-clock").textContent = live?.simClock ?? "--:--";
+
   for (const card of document.querySelectorAll(".device")) {
     const device = card.dataset.device;
     const badge = card.querySelector('[data-role="state"]');
@@ -91,6 +94,11 @@ function renderStatus() {
 }
 
 function renderAlerts() {
+  const notices = [];
+  if (live?.simulated) {
+    notices.push(`Simulated environment: readings come from the built-in day/night model `
+      + `(1 day = 12 minutes, now ${live.simClock ?? "--:--"}), not from the sensors.`);
+  }
   const messages = [];
   if (live?.updatedAt && !isOnline()) {
     messages.push("The greenhouse is offline. Readings below may be out of date.");
@@ -102,7 +110,8 @@ function renderAlerts() {
     if (live.soil < ALERT_SOIL_LOW) messages.push(`Soil is very dry: ${live.soil} % (below ${ALERT_SOIL_LOW} %).`);
   }
   const box = $("alerts");
-  const html = messages.map((m) => `<div class="alert">${m}</div>`).join("");
+  const html = notices.map((m) => `<div class="alert info">${m}</div>`).join("")
+    + messages.map((m) => `<div class="alert">${m}</div>`).join("");
   if (box.innerHTML !== html) box.innerHTML = html;
 }
 
