@@ -63,6 +63,26 @@ Default thresholds (ON / OFF points, hysteresis):
 | Pump | soil moisture < 35 % | soil moisture > 45 % |
 | Grow light | light < 50 lux | light > 100 lux |
 
+## Simulated environment mode (digital twin)
+
+Added 3 Nov 2026 so a full day of automation can be shown without touching
+the sensor parts.
+
+| Decision | Choice |
+|---|---|
+| Switch | Slide switch in the diagram (GPIO 14): left = sensors, right = simulated |
+| Day length | 1 simulated day = 12 real minutes; starts at 06:00 when first switched on |
+| Model | Virtual sun (06:00–18:00) drives light (peak 30,000 lux, random clouds), temperature (outside 17–31 °C plus solar heating) and humidity (opposite to temperature); soil dries faster when sunny and hot |
+| Feedback | Fan vents solar heat, pump wets soil (+30 %/h) and raises humidity |
+| Grow light | Not seen by the light reading: the sensor measures sunlight only, otherwise the grow light would switch itself off and flicker |
+| Sensor parts | Ignored while simulated |
+| Labelling | LCD shows `SIM` and the clock; terminal Sim column; dashboard badge and notice; `live.simulated`, `live.simClock`, and `sim: true` on history points |
+
+Offline check of the model over two simulated days with the default
+thresholds: temperature 17–32.5 °C, fan on ≈9 h/day (late morning to
+evening), pump 3–4 cycles/day, soil never below 34 %, grow light on from
+dusk to just after sunrise.
+
 ## Dashboard
 
 One responsive page in English: status bar (online/offline, last update,
