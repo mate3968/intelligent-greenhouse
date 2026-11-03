@@ -141,7 +141,10 @@ for (const card of document.querySelectorAll(".device")) {
 // ---- Thresholds -----------------------------------------------------------
 
 const form = $("settings-form");
-const SETTING_FIELDS = ["fanOnTemp", "fanOffTemp", "pumpOnSoil", "pumpOffSoil", "lightOnLux", "lightOffLux"];
+const SETTING_FIELDS = [
+  "fanOnTemp", "fanOffTemp", "fanOnHumid", "fanOffHumid",
+  "pumpOnSoil", "pumpOffSoil", "lightOnLux", "lightOffLux",
+];
 let formDirty = false;
 
 onValue(ref(db, "greenhouse/settings"), (snap) => {
@@ -161,6 +164,7 @@ function renderCaptions() {
   if (!settings) return;
   const s = settings;
   $("temp-caption").textContent = `Fan on above ${s.fanOnTemp} °C, off below ${s.fanOffTemp} °C`;
+  $("humid-caption").textContent = `Fan on above ${s.fanOnHumid} %, off below ${s.fanOffHumid} %`;
   $("soil-caption").textContent = `Pump on below ${s.pumpOnSoil} %, off above ${s.pumpOffSoil} %`;
   $("lux-caption").textContent = `Grow light on below ${s.lightOnLux} lux, off above ${s.lightOffLux} lux`;
 }
@@ -171,6 +175,8 @@ function validateSettings(s) {
   if (SETTING_FIELDS.some((f) => !Number.isFinite(s[f]))) return "Fill in every value.";
   if (s.fanOffTemp < -40 || s.fanOnTemp > 80) return "Fan temperatures must be between -40 and 80 °C.";
   if (s.fanOffTemp >= s.fanOnTemp) return "Fan: the off temperature must be lower than the on temperature.";
+  if (s.fanOffHumid < 0 || s.fanOnHumid > 100) return "Fan humidity values must be between 0 and 100 %.";
+  if (s.fanOffHumid >= s.fanOnHumid) return "Fan: the off humidity must be lower than the on humidity.";
   if (s.pumpOnSoil < 0 || s.pumpOffSoil > 100) return "Pump values must be between 0 and 100 %.";
   if (!Number.isInteger(s.pumpOnSoil) || !Number.isInteger(s.pumpOffSoil)) return "Pump values must be whole numbers.";
   if (s.pumpOnSoil >= s.pumpOffSoil) return "Pump: the on value must be lower than the off value.";

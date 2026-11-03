@@ -12,8 +12,8 @@
 //   greenhouse/live      { temp, humid, soil, lux, dhtOk, fan, pump, growLight,
 //                          fanMode, pumpMode, growLightMode, simulated,
 //                          simClock, updatedAt }
-//   greenhouse/settings  { fanOnTemp, fanOffTemp, pumpOnSoil, pumpOffSoil,
-//                          lightOnLux, lightOffLux }
+//   greenhouse/settings  { fanOnTemp, fanOffTemp, fanOnHumid, fanOffHumid,
+//                          pumpOnSoil, pumpOffSoil, lightOnLux, lightOffLux }
 //   greenhouse/control   { fan, pump, growLight }   each "auto" | "on" | "off"
 //   greenhouse/history/<push id>  { temp, humid, soil, lux, sim, ts }
 //
@@ -100,6 +100,8 @@ String settingsJson(const Settings &s) {
   JsonDocument doc;
   doc["fanOnTemp"] = s.fanOnTemp;
   doc["fanOffTemp"] = s.fanOffTemp;
+  doc["fanOnHumid"] = s.fanOnHumid;
+  doc["fanOffHumid"] = s.fanOffHumid;
   doc["pumpOnSoil"] = s.pumpOnSoil;
   doc["pumpOffSoil"] = s.pumpOffSoil;
   doc["lightOnLux"] = s.lightOnLux;
@@ -131,6 +133,8 @@ bool syncSettings() {
   Settings incoming = {
     doc["fanOnTemp"] | current.fanOnTemp,
     doc["fanOffTemp"] | current.fanOffTemp,
+    doc["fanOnHumid"] | current.fanOnHumid,
+    doc["fanOffHumid"] | current.fanOffHumid,
     doc["pumpOnSoil"] | current.pumpOnSoil,
     doc["pumpOffSoil"] | current.pumpOffSoil,
     doc["lightOnLux"] | current.lightOnLux,

@@ -8,22 +8,26 @@ SharedState shared;
 SemaphoreHandle_t sharedMutex;
 
 const Settings DEFAULT_SETTINGS = {
-  30.0, 28.0,   // fan
+  30.0, 28.0,   // fan, temperature
+  85.0, 80.0,   // fan, humidity
   35, 45,       // pump
   50.0, 100.0,  // grow light
 };
 
 bool validSettings(const Settings &s) {
   bool numbersOk = isfinite(s.fanOnTemp) && isfinite(s.fanOffTemp) &&
+                   isfinite(s.fanOnHumid) && isfinite(s.fanOffHumid) &&
                    isfinite(s.lightOnLux) && isfinite(s.lightOffLux);
   return numbersOk &&
          s.fanOffTemp >= -40 && s.fanOnTemp <= 80 && s.fanOffTemp < s.fanOnTemp &&
+         s.fanOffHumid >= 0 && s.fanOnHumid <= 100 && s.fanOffHumid < s.fanOnHumid &&
          s.pumpOnSoil >= 0 && s.pumpOffSoil <= 100 && s.pumpOnSoil < s.pumpOffSoil &&
          s.lightOnLux >= 0 && s.lightOffLux <= 100000 && s.lightOnLux < s.lightOffLux;
 }
 
 bool sameSettings(const Settings &a, const Settings &b) {
   return a.fanOnTemp == b.fanOnTemp && a.fanOffTemp == b.fanOffTemp &&
+         a.fanOnHumid == b.fanOnHumid && a.fanOffHumid == b.fanOffHumid &&
          a.pumpOnSoil == b.pumpOnSoil && a.pumpOffSoil == b.pumpOffSoil &&
          a.lightOnLux == b.lightOnLux && a.lightOffLux == b.lightOffLux;
 }

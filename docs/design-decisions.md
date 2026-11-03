@@ -39,7 +39,8 @@ Database layout:
 greenhouse/
   live/      temp, humid, soil, lux, dhtOk, fan, pump, growLight,
              fanMode, pumpMode, growLightMode, updatedAt
-  settings/  fanOnTemp, fanOffTemp, pumpOnSoil, pumpOffSoil, lightOnLux, lightOffLux
+  settings/  fanOnTemp, fanOffTemp, fanOnHumid, fanOffHumid,
+             pumpOnSoil, pumpOffSoil, lightOnLux, lightOffLux
   control/   fan, pump, growLight          ("auto" | "on" | "off")
   history/<id>  temp, humid, soil, lux, ts
 ```
@@ -55,11 +56,17 @@ greenhouse/
 | Setting validation | Checked on the dashboard and again on the ESP32; invalid values are rejected and the last good settings kept |
 | Settings persistence | Saved in ESP32 flash, so a restart while offline keeps the dashboard's thresholds |
 
+The fan has two independent reasons to run, each with its own hysteresis:
+heat, and high humidity (ventilating humid air prevents fungal disease).
+It runs while either one applies. Added 3 Nov 2026, which makes humidity a
+controlled value rather than monitored only.
+
 Default thresholds (ON / OFF points, hysteresis):
 
 | Device | ON | OFF |
 |---|---|---|
-| Fan | temperature > 30 °C | temperature < 28 °C |
+| Fan (heat) | temperature > 30 °C | temperature < 28 °C |
+| Fan (humidity) | humidity > 85 % | humidity < 80 % |
 | Pump | soil moisture < 35 % | soil moisture > 45 % |
 | Grow light | light < 50 lux | light > 100 lux |
 
@@ -80,9 +87,10 @@ the sensor parts.
 | Labelling | LCD shows `SIM` and the clock; terminal Sim column; dashboard badge and notice; `live.simulated`, `live.simClock`, and `sim: true` on history points |
 
 Offline check of the model over two simulated days with the default
-thresholds: temperature 17–32.4 °C, humidity 58–87 %, VPD up to 2.0 kPa,
-fan on ≈9 h/day (late morning to evening), pump ≈4 cycles/day, soil never
-below 34 %, grow light on from dusk to just after sunrise.
+thresholds: temperature 17–32.4 °C, humidity 58–85 %, VPD up to 2.0 kPa,
+fan on ≈9.5 h/day (late morning to evening for heat, plus ≈1 h before dawn
+for humidity), pump ≈4 cycles/day, soil never below 34 %, grow light on
+from dusk to just after sunrise.
 
 ## Dashboard
 

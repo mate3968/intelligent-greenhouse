@@ -40,7 +40,7 @@
         <article class="card reading" data-kind="humid">
           <h3>Humidity</h3>
           <p class="value"><span id="humid">--</span><span class="unit">%</span></p>
-          <p class="caption">Monitored only</p>
+          <p class="caption" id="humid-caption"></p>
         </article>
         <article class="card reading" data-kind="soil">
           <h3>Soil moisture</h3>
@@ -68,7 +68,7 @@
             <button type="button" data-mode="on">On</button>
             <button type="button" data-mode="off">Off</button>
           </div>
-          <p class="caption" data-role="note">Follows the temperature thresholds.</p>
+          <p class="caption" data-role="note">Runs when it is too hot or too humid.</p>
         </article>
         <article class="card device" data-device="pump">
           <div class="device-head">
@@ -123,6 +123,11 @@
           <legend>Fan (temperature, °C)</legend>
           <label>On above <input type="number" step="0.5" name="fanOnTemp" required></label>
           <label>Off below <input type="number" step="0.5" name="fanOffTemp" required></label>
+        </fieldset>
+        <fieldset>
+          <legend>Fan (humidity, %)</legend>
+          <label>On above <input type="number" step="1" name="fanOnHumid" required></label>
+          <label>Off below <input type="number" step="1" name="fanOffHumid" required></label>
         </fieldset>
         <fieldset>
           <legend>Pump (soil moisture, %)</legend>

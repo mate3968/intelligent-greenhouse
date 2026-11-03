@@ -14,6 +14,8 @@ enum class CloudStatus : uint8_t { Disabled, ConnectingWifi, Ok, Error };
 struct Settings {
   float fanOnTemp;     // fan on above this (°C)
   float fanOffTemp;    // fan off below this (°C)
+  float fanOnHumid;    // fan also on above this (% RH), against fungal disease
+  float fanOffHumid;   // ...and off below this (% RH)
   int pumpOnSoil;      // pump on below this (%)
   int pumpOffSoil;     // pump off above this (%)
   float lightOnLux;    // grow light on below this (lux)

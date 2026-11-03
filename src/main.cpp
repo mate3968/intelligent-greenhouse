@@ -67,6 +67,9 @@ Adafruit_NeoPixel growLight(GROW_LIGHT_PIXELS, PIN_GROW_LIGHT, NEO_GRB + NEO_KHZ
 // What automatic control alone would do (kept separately so hysteresis
 // continues correctly when a device goes back from manual to Auto).
 DeviceStates autoStates = {false, false, false};
+// The fan has two reasons to run, each with its own hysteresis.
+bool fanForHeat = false;
+bool fanForHumidity = false;
 // What the devices are actually doing after applying Auto/On/Off.
 DeviceStates devices = {false, false, false};
 DeviceModes activeModes = {Mode::Auto, Mode::Auto, Mode::Auto};
@@ -102,9 +105,13 @@ Readings readSensors() {
 
 void updateAutoStates(const Readings &r, const Settings &s) {
   if (r.dhtOk) {
-    if (!autoStates.fan && r.temperature > s.fanOnTemp) autoStates.fan = true;
-    else if (autoStates.fan && r.temperature < s.fanOffTemp) autoStates.fan = false;
+    if (!fanForHeat && r.temperature > s.fanOnTemp) fanForHeat = true;
+    else if (fanForHeat && r.temperature < s.fanOffTemp) fanForHeat = false;
+
+    if (!fanForHumidity && r.humidity > s.fanOnHumid) fanForHumidity = true;
+    else if (fanForHumidity && r.humidity < s.fanOffHumid) fanForHumidity = false;
   }
+  autoStates.fan = fanForHeat || fanForHumidity;
 
   if (!autoStates.pump && r.soilPct < s.pumpOnSoil) autoStates.pump = true;
   else if (autoStates.pump && r.soilPct > s.pumpOffSoil) autoStates.pump = false;
