@@ -7,8 +7,14 @@
 //   Temperature  outside air (coolest ~03:00, warmest ~15:00) plus solar
 //                heating inside the greenhouse. The fan vents most of the
 //                solar heat away.
-//   Humidity     moves opposite to temperature; the pump adds a little.
-//   Soil         dries over time, faster when sunny and hot; the pump wets it.
+//   Humidity     falls as temperature rises (warm air holds more water), rises
+//                with water evaporating from the soil and while the pump runs,
+//                and falls while the fan swaps in drier outside air.
+//   Soil         dries by evaporation, driven by sunlight and by the vapour
+//                pressure deficit (VPD): how much more water the air could
+//                hold. VPD grows exponentially with temperature and shrinks
+//                with humidity, so hot dry air (above ~30 °C) dries the soil
+//                several times faster than a cool humid night. The pump wets it.
 // Values change gradually (exponential approach), never in jumps.
 
 #include "environment.h"
@@ -37,6 +43,11 @@ float nextCloudChange;
 
 float randomBetween(float lo, float hi) {
   return lo + (hi - lo) * (esp_random() / 4294967295.0f);
+}
+
+// Saturation vapour pressure in kPa (Tetens formula).
+float saturationVapourPressure(float tempC) {
+  return 0.6108f * expf(17.27f * tempC / (tempC + 237.3f));
 }
 
 // Moves `value` toward `target`; `tauMinutes` is how quickly (simulated time).
@@ -80,12 +91,19 @@ Readings envStep(const DeviceStates &devices, unsigned long nowMs) {
   temperature = approach(temperature, tempTarget, devices.fan ? 10 : 25, dt) +
                 randomBetween(-0.05, 0.05);
 
-  float humidTarget = 85 - 1.6f * (temperature - 17) + (devices.pump ? 5 : 0);
+  // Evaporation (% soil moisture per simulated hour): ~0.8 on a cool humid
+  // night, ~5 at a hot dry noon.
+  float vpd = saturationVapourPressure(temperature) * (1 - humidity / 100);
+  float dryingPerHour = 0.3f + 1.6f * vpd + 2.0f * daylight / PEAK_LUX;
+
+  float humidTarget = 85 - 1.6f * (temperature - 17)
+                      + 1.0f * (dryingPerHour - 1)   // evaporated water enters the air
+                      + (devices.pump ? 5 : 0)
+                      - (devices.fan ? 6 : 0);       // venting brings in drier air
   humidity = constrain(approach(humidity, humidTarget, 15, dt) + randomBetween(-0.3, 0.3),
                        20.0f, 100.0f);
 
   float hours = dt / 3600;
-  float dryingPerHour = 0.8f + 2.5f * daylight / PEAK_LUX + 0.15f * max(0.0f, temperature - 20);
   float wateringPerHour = devices.pump ? 30 : 0;
   soil = constrain(soil + (wateringPerHour - dryingPerHour) * hours, 0.0f, 100.0f);
 

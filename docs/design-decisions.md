@@ -72,16 +72,17 @@ the sensor parts.
 |---|---|
 | Switch | Slide switch in the diagram (GPIO 14): left = sensors, right = simulated |
 | Day length | 1 simulated day = 12 real minutes; starts at 06:00 when first switched on |
-| Model | Virtual sun (06:00–18:00) drives light (peak 30,000 lux, random clouds), temperature (outside 17–31 °C plus solar heating) and humidity (opposite to temperature); soil dries faster when sunny and hot |
-| Feedback | Fan vents solar heat, pump wets soil (+30 %/h) and raises humidity |
+| Model | Virtual sun (06:00–18:00) drives light (peak 30,000 lux, random clouds) and temperature (outside 17–31 °C plus solar heating) |
+| Humidity ↔ soil | Soil evaporation = 0.3 + 1.6 × VPD + 2.0 × sunlight fraction (%/h), where VPD = saturation vapour pressure (Tetens formula) × (1 − RH). Hot dry air dries soil several times faster than a cool humid night (≈0.8 → ≈5 %/h). Humidity falls as temperature rises and rises with evaporated water |
+| Feedback | Fan vents solar heat and brings in drier air; pump wets soil (+30 %/h) and raises humidity |
 | Grow light | Not seen by the light reading: the sensor measures sunlight only, otherwise the grow light would switch itself off and flicker |
 | Sensor parts | Ignored while simulated |
 | Labelling | LCD shows `SIM` and the clock; terminal Sim column; dashboard badge and notice; `live.simulated`, `live.simClock`, and `sim: true` on history points |
 
 Offline check of the model over two simulated days with the default
-thresholds: temperature 17–32.5 °C, fan on ≈9 h/day (late morning to
-evening), pump 3–4 cycles/day, soil never below 34 %, grow light on from
-dusk to just after sunrise.
+thresholds: temperature 17–32.4 °C, humidity 58–87 %, VPD up to 2.0 kPa,
+fan on ≈9 h/day (late morning to evening), pump ≈4 cycles/day, soil never
+below 34 %, grow light on from dusk to just after sunrise.
 
 ## Dashboard
 
