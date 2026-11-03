@@ -1,0 +1,65 @@
+// Types and state shared between the control loop (core 1) and the
+// cloud task (core 0). Always hold sharedMutex while touching `shared`.
+#pragma once
+
+#include <Arduino.h>
+#include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
+
+enum class Mode : uint8_t { Auto, On, Off };
+
+enum class CloudStatus : uint8_t { Disabled, ConnectingWifi, Ok, Error };
+
+// Control thresholds. Each device has an ON and an OFF point (hysteresis).
+struct Settings {
+  float fanOnTemp;     // fan on above this (°C)
+  float fanOffTemp;    // fan off below this (°C)
+  int pumpOnSoil;      // pump on below this (%)
+  int pumpOffSoil;     // pump off above this (%)
+  float lightOnLux;    // grow light on below this (lux)
+  float lightOffLux;   // grow light off above this (lux)
+};
+
+struct Readings {
+  float temperature;
+  float humidity;
+  int soilPct;
+  float lux;
+  bool dhtOk;
+};
+
+struct DeviceModes {
+  Mode fan;
+  Mode pump;
+  Mode growLight;
+};
+
+struct DeviceStates {
+  bool fan;
+  bool pump;
+  bool growLight;
+};
+
+struct SharedState {
+  Readings readings;
+  bool hasReadings;
+  DeviceStates devices;
+  Settings settings;
+  DeviceModes modes;            // as last received from the dashboard
+  bool pumpTimeoutPending;      // control loop reset pump to Auto; cloud must write it back
+  CloudStatus cloudStatus;
+  unsigned long lastSyncMs;     // millis() of the last fully successful cloud cycle
+};
+
+extern SharedState shared;
+extern SemaphoreHandle_t sharedMutex;
+
+extern const Settings DEFAULT_SETTINGS;
+
+bool validSettings(const Settings &s);
+bool sameSettings(const Settings &a, const Settings &b);
+const char *modeName(Mode m);
+Mode parseMode(const char *text);  // unknown or missing text -> Auto
+
+void loadSettingsFromFlash(Settings &out);
+void saveSettingsToFlash(const Settings &s);

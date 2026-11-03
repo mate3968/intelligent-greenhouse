@@ -1,0 +1,96 @@
+# Design Decisions
+
+Decisions for the cloud phase, agreed on 3 Nov 2026. Source material for the
+report's Analysis and Design chapter.
+
+## Approach
+
+The ESP32 and sensors run in the Wokwi simulator because the hardware could not
+be obtained in time. The firmware is real ESP32 code, and the cloud database and
+web dashboard are real services, so only the physical sensors are simulated.
+The same firmware can run on a real ESP32 later.
+
+## Platform
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Cloud database | Firebase Realtime Database | One live JSON tree, built for small values that change often; changes reach every open dashboard within about a second |
+| Plan | Spark (free) | Covers the project's usage; no credit card. Cloud Functions are therefore not used |
+| Owner account | Personal Google account | Survives graduation; advisor can be added as a viewer |
+| Project / location | `smart-greenhouse`, Singapore (asia-southeast1) | Closest region to Thailand |
+| Dashboard hosting | Firebase Hosting | Same platform as the database |
+| Dashboard technology | Plain HTML + JavaScript, Firebase JS SDK, Chart.js | No build step; every file is readable and explainable |
+
+## ESP32 ↔ cloud
+
+| Decision | Choice | Reason |
+|---|---|---|
+| Protocol | HTTPS requests to the Realtime Database REST API | Short, explainable code instead of a large library |
+| Live upload | Every 2 s (matches the DHT22's refresh limit) | Live feel without wasting quota |
+| Getting dashboard changes | Polling every 2 s, in the same cycle as the upload | Simpler and more stable than a streaming connection; up to 2 s delay is fine for a fan or pump |
+| History | One point every 60 s, kept indefinitely (≈150 KB/day) | Enough for 24 h charts; years before the 1 GB free limit |
+| Timestamps | Firebase server time | The ESP32 has no real-time clock |
+| Secrets | `include/secrets.h`, ignored by Git; `secrets.example.h` committed | No private values in the repository |
+| Concurrency | Cloud sync runs as a FreeRTOS task on core 0; control loop on core 1 | Network delays cannot stall the motors or the control logic |
+
+Database layout:
+
+```
+greenhouse/
+  live/      temp, humid, soil, lux, dhtOk, fan, pump, growLight,
+             fanMode, pumpMode, growLightMode, updatedAt
+  settings/  fanOnTemp, fanOffTemp, pumpOnSoil, pumpOffSoil, lightOnLux, lightOffLux
+  control/   fan, pump, growLight          ("auto" | "on" | "off")
+  history/<id>  temp, humid, soil, lux, ts
+```
+
+## Control behaviour
+
+| Decision | Choice |
+|---|---|
+| Manual control | Per device: Auto / On / Off |
+| Pump safety | A manual "On" for the pump returns to Auto after 5 minutes |
+| Loss of connection | Offline after 10 s without a successful sync: automatic control continues with the last settings, manual overrides drop to Auto, LCD and terminal show offline, reconnection is automatic |
+| Light unit | Lux, converted from the LDR reading with the sensor's datasheet formula |
+| Setting validation | Checked on the dashboard and again on the ESP32; invalid values are rejected and the last good settings kept |
+| Settings persistence | Saved in ESP32 flash, so a restart while offline keeps the dashboard's thresholds |
+
+Default thresholds (ON / OFF points, hysteresis):
+
+| Device | ON | OFF |
+|---|---|---|
+| Fan | temperature > 30 °C | temperature < 28 °C |
+| Pump | soil moisture < 35 % | soil moisture > 45 % |
+| Grow light | light < 50 lux | light > 100 lux |
+
+## Dashboard
+
+One responsive page in English: status bar (online/offline, last update,
+user), live cards, device controls (Auto / On / Off with current state),
+24-hour charts (temperature + humidity, soil, light), Admin-only settings,
+alert banner. Shows "Offline" when no update has arrived for 10 s.
+
+## Security and users (Week 3)
+
+- Until Week 3 the database runs in test mode (open to anyone with the URL,
+  expires after 30 days).
+- Then: email + password login, no self sign-up. The project owner is the only
+  Admin (can change thresholds). Users are created by the Admin and can view
+  data and use manual control. The ESP32 has its own account.
+- Database security rules enforce these roles.
+- Known limitation until then: the ESP32 encrypts traffic but does not verify
+  Firebase's certificate. Certificate pinning is planned with the security work.
+
+## Alerts (Week 3)
+
+Dashboard banner plus Telegram messages sent by the ESP32 when:
+temperature > 35 °C or < 10 °C, soil < 20 %, the DHT22 has failed for 30 s,
+or the pump has run for 10 minutes non-stop. At most one message per problem
+every 15 minutes, plus a "back to normal" message when it clears.
+
+## Timeline
+
+- Until 8 Nov: cloud sync, dashboard, manual control, settings; testing,
+  backup demo video, proposal update (sections 1.3, 1.4, 1.7)
+- 9–10 Nov: advisor demo
+- After: login, security rules, Telegram alerts, then the report
