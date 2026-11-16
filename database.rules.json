@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "roles": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid"
+      }
+    },
+    "greenhouse": {
+      ".read": "auth != null && root.child('roles').child(auth.uid).exists()",
+      "live": {
+        ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'device'"
+      },
+      "history": {
+        ".write": "auth != null && root.child('roles').child(auth.uid).val() === 'device'"
+      },
+      "settings": {
+        ".write": "auth != null && (root.child('roles').child(auth.uid).val() === 'admin' || (root.child('roles').child(auth.uid).val() === 'device' && !data.exists()))"
+      },
+      "control": {
+        ".write": "auth != null && root.child('roles').child(auth.uid).exists()"
+      }
+    }
+  }
+}

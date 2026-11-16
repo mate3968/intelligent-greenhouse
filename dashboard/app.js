@@ -2,8 +2,9 @@
 // Listens to the Realtime Database and updates the page live; writes
 // Auto/On/Off modes and thresholds back for the ESP32 to pick up.
 
-import { firebaseConfig } from "./firebase-config.js";
-import { initializeApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
+// auth.js loads this file after a user with a role has signed in.
+
+import { getApp } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-app.js";
 import {
   getDatabase, ref, onValue, set, query, orderByKey, limitToLast,
 } from "https://www.gstatic.com/firebasejs/12.4.0/firebase-database.js";
@@ -16,7 +17,7 @@ const ALERT_TEMP_HIGH = 35;
 const ALERT_TEMP_LOW = 10;
 const ALERT_SOIL_LOW = 20;
 
-const db = getDatabase(initializeApp(firebaseConfig));
+const db = getDatabase(getApp());
 const $ = (id) => document.getElementById(id);
 
 let live = null;
@@ -186,6 +187,14 @@ const SETTING_FIELDS = [
   "pumpOnSoil", "pumpOffSoil", "lightOnLux", "lightOffLux",
 ];
 let formDirty = false;
+
+// Only the Administrator may change thresholds. The database rules enforce
+// this; here the form is switched off so other users see why.
+const isAdmin = document.body.dataset.role === "admin";
+if (!isAdmin) {
+  for (const element of form.elements) element.disabled = true;
+  showSettingsMessage("Only the Administrator can change the thresholds.", "info");
+}
 
 onValue(ref(db, "greenhouse/settings"), (snap) => {
   settings = snap.val();

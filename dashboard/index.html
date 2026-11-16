@@ -6,7 +6,7 @@
   <title>Smart Greenhouse</title>
   <link rel="stylesheet" href="style.css">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="auth.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -23,10 +23,25 @@
         <span class="status-dot" aria-hidden="true"></span>
         <span id="status-text">Connecting…</span>
       </div>
+      <div class="user" id="user" hidden>
+        <span id="user-name"></span>
+        <button type="button" id="sign-out">Sign out</button>
+      </div>
     </div>
   </header>
 
-  <main>
+  <section class="login card" id="login" hidden aria-labelledby="login-title">
+    <h2 id="login-title">Sign in</h2>
+    <form id="login-form">
+      <label>Email <input type="email" name="email" autocomplete="username" required></label>
+      <label>Password <input type="password" name="password" autocomplete="current-password" required></label>
+      <button type="submit" name="submit" class="primary">Sign in</button>
+      <p id="login-message" role="alert"></p>
+    </form>
+    <p class="caption">Accounts are created by the Administrator.</p>
+  </section>
+
+  <main id="app" hidden>
     <div id="alerts" class="alerts" aria-live="polite"></div>
 
     <section aria-labelledby="readings-title">

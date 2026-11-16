@@ -209,3 +209,19 @@ footer { text-align: center; color: var(--muted); font-size: 12px; padding: 24px
   .value { font-size: 30px; }
   label { flex-wrap: wrap; }
 }
+
+/* Sign-in */
+.login { max-width: 360px; margin: 48px auto; display: grid; gap: 12px; }
+.login[hidden] { display: none; }
+.login form { display: grid; gap: 12px; }
+.login label { display: grid; gap: 4px; justify-content: stretch; }
+.login input { width: 100%; padding: 8px 10px; }
+#login-message { color: var(--danger); min-height: 1.5em; font-size: 14px; }
+.user { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.user[hidden] { display: none; }
+.user button {
+  font: inherit; font-size: 13px; padding: 5px 10px; border-radius: 8px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+}
+main[hidden] { display: none; }
+#settings-message[data-kind="info"] { color: var(--muted); }

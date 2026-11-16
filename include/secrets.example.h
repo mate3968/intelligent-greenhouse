@@ -10,3 +10,17 @@
 
 // Realtime Database URL from the Firebase console (no trailing slash).
 #define FIREBASE_DB_URL "https://YOUR-PROJECT-default-rtdb.asia-southeast1.firebasedatabase.app"
+
+// Web API key of the Firebase project (Project settings > General). It identifies
+// the project and is not secret; the dashboard uses the same key.
+#define FIREBASE_API_KEY "YOUR-WEB-API-KEY"
+// The ESP32's own Firebase account (Authentication > Users), with the role
+// "device". Leave the email empty to send requests without signing in.
+#define DEVICE_EMAIL ""
+#define DEVICE_PASSWORD ""
+
+// Database secret (Project settings > Service accounts > Database secrets).
+// Used in the Wokwi simulator only, where signing in with the account above
+// fails because the simulator is too slow. Leave empty on a real ESP32.
+// Keep this value private: it gives full access to the database.
+#define FIREBASE_DB_SECRET ""
