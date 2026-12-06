@@ -2,3 +2,9 @@
 .vscode/
 include/secrets.h
 .firebase/
+
+# Build output
+node_modules/
+report/preview/
+report/.state/
+__pycache__/

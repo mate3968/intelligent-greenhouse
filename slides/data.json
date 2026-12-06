@@ -1,0 +1,176 @@
+{
+ "images": {
+  "arch": {
+   "path": "../report/figures/fig_1_1_architecture.png",
+   "w": 2490,
+   "h": 1728
+  },
+  "block": {
+   "path": "../report/figures/fig_3_2_block_diagram.png",
+   "w": 2490,
+   "h": 1500
+  },
+  "wokwi": {
+   "path": "../report/screenshots/wokwi_circuit.png",
+   "w": 1027,
+   "h": 556
+  },
+  "dash": {
+   "path": "../report/screenshots/dashboard_top.png",
+   "w": 1435,
+   "h": 757
+  },
+  "charts": {
+   "path": "../report/screenshots/dashboard_bottom.png",
+   "w": 916,
+   "h": 733
+  },
+  "logo": {
+   "path": "../report/assets/mfu_logo.png",
+   "w": 357,
+   "h": 534
+  }
+ },
+ "day": [
+  {
+   "t": "18:58",
+   "temp": 22.5,
+   "humid": 77,
+   "soil": 52,
+   "lux": 3420
+  },
+  {
+   "t": "19:00",
+   "temp": 28.7,
+   "humid": 69,
+   "soil": 47,
+   "lux": 16443
+  },
+  {
+   "t": "19:02",
+   "temp": 30.7,
+   "humid": 62,
+   "soil": 39,
+   "lux": 30539
+  },
+  {
+   "t": "19:04",
+   "temp": 32.2,
+   "humid": 60,
+   "soil": 43,
+   "lux": 23567
+  },
+  {
+   "t": "19:07",
+   "temp": 31.5,
+   "humid": 61,
+   "soil": 40,
+   "lux": 10861
+  },
+  {
+   "t": "19:09",
+   "temp": 28.8,
+   "humid": 61,
+   "soil": 40,
+   "lux": 9
+  },
+  {
+   "t": "19:11",
+   "temp": 25.9,
+   "humid": 71,
+   "soil": 35,
+   "lux": 1
+  },
+  {
+   "t": "19:14",
+   "temp": 22.1,
+   "humid": 76,
+   "soil": 44,
+   "lux": 1
+  },
+  {
+   "t": "19:16",
+   "temp": 19.0,
+   "humid": 82,
+   "soil": 42,
+   "lux": 0
+  },
+  {
+   "t": "19:18",
+   "temp": 17.2,
+   "humid": 84,
+   "soil": 40,
+   "lux": 1
+  },
+  {
+   "t": "19:20",
+   "temp": 17.3,
+   "humid": 84,
+   "soil": 38,
+   "lux": 0
+  },
+  {
+   "t": "19:23",
+   "temp": 19.9,
+   "humid": 81,
+   "soil": 36,
+   "lux": 3070
+  },
+  {
+   "t": "19:25",
+   "temp": 26.5,
+   "humid": 75,
+   "soil": 45,
+   "lux": 17125
+  },
+  {
+   "t": "19:27",
+   "temp": 28.4,
+   "humid": 64,
+   "soil": 38,
+   "lux": 13499
+  },
+  {
+   "t": "19:30",
+   "temp": 31.8,
+   "humid": 60,
+   "soil": 42,
+   "lux": 29417
+  },
+  {
+   "t": "19:32",
+   "temp": 31.5,
+   "humid": 60,
+   "soil": 38,
+   "lux": 8433
+  },
+  {
+   "t": "19:34",
+   "temp": 30.7,
+   "humid": 60,
+   "soil": 39,
+   "lux": 5380
+  },
+  {
+   "t": "19:37",
+   "temp": 27.8,
+   "humid": 68,
+   "soil": 46,
+   "lux": 1
+  },
+  {
+   "t": "19:39",
+   "temp": 24.7,
+   "humid": 73,
+   "soil": 42,
+   "lux": 1
+  },
+  {
+   "t": "19:41",
+   "temp": 20.9,
+   "humid": 79,
+   "soil": 39,
+   "lux": 0
+  }
+ ]
+}

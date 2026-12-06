@@ -1,0 +1,290 @@
+PRESENTATION SCRIPT
+Intelligent Greenhouse Monitoring and Automation System
+Yossawat Bukbun (6631501167)
+
+Follows the 14 slides of Greenhouse_Final_Presentation.pptx (PowerPoint version).
+Target: about 15 minutes of talk + 3 minutes of demo. Speak slowly; pause after each slide title.
+Point at the picture on each slide while you talk about it.
+
+
+==========================================================================
+SLIDE 1 - TITLE                                              (about 30 s)
+==========================================================================
+"Good morning / afternoon, everyone. My name is Yossawat Bukbun, student ID
+6631501167, and my advisor is Asst. Prof. Gp. Capt. Dr. Thongchai Yooyatiwong.
+Today I will present my project: the Intelligent Greenhouse Monitoring and
+Automation System."
+
+
+==========================================================================
+SLIDE 2 - MANUAL GREENHOUSE CARE IS SLOW AND NEEDS SOMEONE THERE  (1 min)
+==========================================================================
+"Small greenhouses are still mostly cared for by hand, and this has three
+problems.
+
+First, it needs a person on site. Temperature, humidity and soil are checked
+by hand, so when nobody is there, nothing happens.
+Second, it reacts late. Watering and ventilation start only after someone
+notices a problem, and simple timers even water when the soil is already wet.
+Third, there is no record, so the grower cannot see how the conditions
+changed during the day.
+
+So my goal, shown at the bottom of the slide: measure the greenhouse
+automatically, control the devices by itself, and let the grower watch and
+control it from anywhere."
+
+
+==========================================================================
+SLIDE 3 - OBJECTIVES                                         (about 1 min)
+==========================================================================
+"The project has four main objectives.
+One, Monitor: temperature, humidity, light and soil moisture in real time.
+Two, Control: the fan, the pump and the grow light automatically, using
+threshold values.
+Three, Connect: send the data to a cloud database.
+Four, Show: a web dashboard for a computer or a phone, with manual control."
+
+
+==========================================================================
+SLIDE 4 - REAL SOFTWARE, SIMULATED HARDWARE                  (about 1.5 min)
+==========================================================================
+(Point at the Wokwi screenshot on the left.)
+"An important point about this project: the software is real, and only the
+hardware is simulated.
+
+On the right you can see what is real: the ESP32 firmware written in C++,
+the Firebase database, the web dashboard and the user accounts.
+
+And this is what is simulated in Wokwi: the ESP32 board, the sensors, the
+fan, the pump, the grow light and the LCD. On the left is my circuit running
+in Wokwi. I could not get the hardware in time, but Wokwi runs exactly the
+same firmware file that I would upload to a real ESP32. So moving to real
+hardware does not need a new program.
+
+Simulation also helped: I could test any sensor value safely and repeat the
+same test with exactly the same values."
+
+
+==========================================================================
+SLIDE 5 - THREE LAYERS: DEVICE, CLOUD, APPLICATION           (about 1 min)
+==========================================================================
+(Point at each layer from bottom to top.)
+"The system has three layers.
+At the bottom, in green, is the device layer: the sensors, the ESP32 and the
+devices, simulated in Wokwi.
+In the middle, in orange, is the cloud layer: the Firebase Realtime Database.
+It has four parts: live readings, history with one point per minute,
+settings for the thresholds, and control for the Auto, On and Off modes.
+At the top, in blue, is the application layer: the users and the web
+dashboard on Firebase Hosting.
+
+The ESP32 talks to the database over HTTPS every few seconds: readings go
+up, settings and commands come down. The dashboard receives every change
+from the database immediately."
+
+
+==========================================================================
+SLIDE 6 - ESP32 WITH THREE SENSORS AND THREE DEVICES         (about 1.5 min)
+==========================================================================
+(Point at the left boxes, then the right boxes.)
+"This is the hardware design, with the pin each part is connected to.
+
+On the left are the inputs: the DHT22 for temperature and humidity, the LDR
+module for light, and a slide potentiometer that represents the soil
+moisture sensor. There is also a slide switch to choose between the sensors
+and the simulated day, which I will show later.
+
+On the right are the outputs: a servo motor as the ventilation fan, a stepper
+motor as the irrigation pump, a ring of 16 LEDs as the grow light, and an
+LCD that shows the readings.
+
+The ESP32 has two processor cores, and I use them separately. Core 1 reads
+the sensors, decides and drives the devices every second. Core 0 handles
+Wi-Fi and the cloud. So even if the network is slow, the fan and pump are
+never delayed. The thresholds are also saved in the ESP32's flash memory, so
+they survive a restart without internet."
+
+
+==========================================================================
+SLIDE 7 - AUTOMATIC CONTROL WITH HYSTERESIS                  (about 1.5 min)
+==========================================================================
+(Point at the table.)
+"The devices are controlled with on-off control and hysteresis.
+
+If a device had only one threshold, it would switch on and off again and
+again when a reading hovers around that value. Hysteresis uses two
+thresholds instead.
+
+For example, the fan turns on above 30 degrees Celsius, but turns off only
+below 28. Between 28 and 30 it keeps its current state. The fan also runs
+when the humidity is above 85 percent, because humid air causes plant
+disease. The pump turns on below 35 percent soil moisture and off above 45.
+The grow light turns on below 50 lux and off above 100.
+These are the default values, and the Administrator can change them.
+
+(Point at the two cards on the right.)
+Users can also control each device manually: Auto, On or Off. For safety, a
+manual 'On' for the pump returns to Auto after 5 minutes, so the greenhouse
+cannot be flooded by mistake.
+And if the ESP32 loses the cloud for 10 seconds, every device goes back to
+Auto and keeps working with the last thresholds. So the greenhouse is still
+controlled without internet."
+
+
+==========================================================================
+SLIDE 8 - WEB DASHBOARD: LIVE, EXPLAINED, CONTROLLABLE       (about 1 min)
+==========================================================================
+(Point at the parts of the screenshot.)
+"This is the real dashboard. At the top you see that the system is online
+and was updated one second ago.
+
+It is live: these four cards show the temperature, humidity, soil moisture
+and light, and they update by themselves.
+It is explained: each device card says in plain words why it is running. For
+example, here the fan says 'Auto, too hot, 30 degrees, runs until below 28'.
+And it is controllable: each device has Auto, On and Off buttons.
+
+Lower on the page there are charts of the last 24 hours and the threshold
+settings. Users must sign in, and there are two roles."
+
+
+==========================================================================
+SLIDE 9 - SIGN-IN AND ROLES ENFORCED BY THE DATABASE         (about 1.5 min)
+==========================================================================
+(Point at the table.)
+"Users sign in with an email and a password, and only the Administrator can
+create accounts. There are two roles.
+
+A General User can view the readings and history and use Auto, On and Off,
+but cannot change the thresholds.
+The Administrator can do everything, including changing the thresholds.
+The ESP32 has its own device account, and only it can write the readings.
+
+The important point: these rules are enforced by the database itself, not
+just by hiding buttons on the web page. Without an account that has a role,
+the database refuses every request.
+
+(Point at the line at the bottom.)
+One honest limitation: inside Wokwi, the ESP32 could not finish signing in,
+because the simulator is too slow at encryption. So in the simulator it uses
+the database secret. On a real ESP32 it would sign in with its own account."
+
+
+==========================================================================
+SLIDE 10 - A SIMULATED DAY: DEVICES FOLLOW THE SUN           (about 1.5 min)
+==========================================================================
+(Point at the chart.)
+"To show how the system behaves over a whole day, I added a simulated
+environment, a kind of digital twin, selected with the slide switch.
+A virtual sun rises at 6 a.m. and sets at 6 p.m., and one simulated day is
+designed to last 12 minutes.
+
+This chart is real data recorded on the 8th of November.
+The red line is temperature: it rose from about 17 degrees to 32 in the
+afternoon. The blue line is humidity, which moved the opposite way.
+The fan ran in the afternoon when the temperature was above 30.
+The brown line is soil moisture: the pump kept it between about 35 and 46
+percent, close to its two thresholds.
+And at night, when the light dropped to almost zero, the grow light turned on.
+
+One finding: Wokwi ran at about half of real-time speed on my laptop, so one
+simulated day actually took about 25 minutes instead of 12."
+
+
+==========================================================================
+SLIDE 11 - TESTING: ALL 12 FUNCTIONAL TESTS PASSED           (about 1 min)
+==========================================================================
+"I ran 12 functional tests, and all 12 passed.
+
+(Point at the list.)
+They covered the sensor readings, the fan by heat and by humidity, the pump
+and the grow light. The hysteresis worked: the fan stayed on at 29 degrees
+and turned off only below 28. Manual On, the 5-minute pump limit and changing
+thresholds as Administrator all worked. The General User could not change
+thresholds, and without signing in there was no access. When I turned off
+the Wi-Fi, the system showed offline, kept controlling in Auto, and recovered
+by itself.
+
+(Point at the three numbers.)
+A manual command took about 7 seconds to reach the device, and losing the
+connection was detected in 10 seconds. Most of that delay comes from the
+simulator's network, so a real ESP32 should be faster."
+
+
+==========================================================================
+SLIDE 12 - PROBLEMS AND HOW THEY WERE SOLVED                 (about 1 min)
+==========================================================================
+"I faced six main problems. (Pick the ones you remember best.)
+- No hardware in time: I simulated it in Wokwi with the same firmware.
+- Changing the sensors by hand cannot show a whole day: so I added the
+  simulated day-and-night model.
+- Requests through the simulator were slow: so the ESP32 reads the
+  thresholds only every third cycle, which keeps manual control fast.
+- The ESP32 could not sign in inside Wokwi: so the simulator uses the
+  database secret.
+- Encryption was so slow that the ESP32 restarted itself because of its
+  watchdog timer: so I raised the timeout to 60 seconds.
+- The database was first open to anyone in test mode: so I added sign-in,
+  roles and security rules."
+
+
+==========================================================================
+SLIDE 13 - CONCLUSION AND FUTURE WORK                        (about 1 min)
+==========================================================================
+"In conclusion, all five objectives in my report were met. The cloud
+database and the dashboard are real and online now. The system has
+automatic, manual and offline control, sign-in with two user roles, and a
+simulated day for demonstrations.
+
+For future work: build it on real hardware and compare with the simulation;
+send alerts to a phone with Telegram; check the server certificate and use
+the device account on real hardware; use a larger memory layout for new
+features; and support several greenhouses with prediction from the history."
+
+
+==========================================================================
+SLIDE 14 - LIVE DEMO AND QUESTIONS                           (about 3 min)
+==========================================================================
+"Now I will show the live system."
+Demo steps (Wokwi already running, dashboard already signed in):
+  1. Show the LCD with the * mark and the dashboard saying Online.
+  2. Move the slide switch to simulated: the clock starts and the readings move.
+  3. Press On for the pump: it starts after a few seconds and the countdown
+     appears.
+  4. (Optional) Sign in as the committee account: the thresholds are locked.
+If anything fails, play the backup video and keep talking calmly.
+
+"Thank you for listening. I'm happy to answer your questions."
+
+
+==========================================================================
+QUICK ANSWERS FOR QUESTIONS
+==========================================================================
+Why no real hardware?
+  I could not get it in time. The firmware is the same file a real ESP32
+  runs, and real hardware is the first step of future work.
+Is the data real?
+  The database and dashboard are real. The readings come from simulated
+  sensors or from the day-and-night model, which is labelled "Simulated".
+What is hysteresis?
+  Two thresholds, so a device does not switch on and off rapidly around one
+  value. Fan: on above 30 C, off below 28 C.
+What if the internet goes down?
+  After 10 s the ESP32 goes offline, every device returns to Auto and keeps
+  working with the last thresholds, saved in flash. It reconnects by itself.
+Why Firebase?
+  Real-time updates to the dashboard, a free plan, hosting included, and
+  security rules without writing my own server.
+Why does manual control take about 7 s?
+  In the simulator every request passes through Wokwi's network gateway and
+  takes 1-2 s. A real ESP32 on local Wi-Fi should be faster.
+How secure is it?
+  Email and password sign-in, two roles enforced by database rules.
+  Limitations: the simulated ESP32 uses the database secret, and the
+  server certificate is not checked yet.
+Why did one day take 25 minutes instead of 12?
+  Wokwi ran at about half speed, and the firmware counts time with the
+  simulated clock.
+Did you use AI?
+  Yes, Claude helped with coding and the document. I made the design
+  decisions and tested everything. It is stated in the report.
